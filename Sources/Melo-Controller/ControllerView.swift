@@ -304,7 +304,7 @@ public struct ControllerView: View {
                 editableButton(.dPadRight)
             }
             editableButton(.dPadDown)
-                .adjacentOverlay(edge: .trailing, spacing: 35 * CGFloat(controllerScale), verticalOffset: verticalOffset) {
+                .adjacentOverlay(edge: .trailing, spacing: 20 * CGFloat(controllerScale), verticalOffset: verticalOffset) {
                     editableButton(.back)
                 }
         }
@@ -320,7 +320,7 @@ public struct ControllerView: View {
                 editableButton(.A)
             }
             editableButton(.B)
-                .adjacentOverlay(edge: .leading, spacing: 35 * CGFloat(controllerScale), verticalOffset: verticalOffset) {
+                .adjacentOverlay(edge: .leading, spacing: 20 * CGFloat(controllerScale), verticalOffset: verticalOffset) {
                     editableButton(.start)
                 }
         }
