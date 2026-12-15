@@ -7,9 +7,16 @@
 
 import SwiftUI
 
-public protocol Controller: ObservableObject {
+public protocol Controller: ControllerObservable {
     func buttonPressed(_ button: VirtualControllerButton)
     func buttonReleased(_ button: VirtualControllerButton)
     
     func joystickMoved(position: CGPoint, right: Bool)
+}
+
+public class DummyController: Controller {
+    public func buttonPressed(_ button: VirtualControllerButton) {}
+    public func buttonReleased(_ button: VirtualControllerButton) {}
+    
+    public func joystickMoved(position: CGPoint, right: Bool) {}
 }

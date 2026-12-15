@@ -1,0 +1,4 @@
+# Compile Swift natively and generate bridges for custom controller views.
+skip:
+  mode: 'native'
+  package: 'melo.controller'

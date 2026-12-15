@@ -65,3 +65,46 @@ public extension VirtualControllerButton {
     static let leftTrigger = Self("leftTrigger", systemName: "zl.rectangle.roundedtop.fill", trigger: true)
     static let rightTrigger = Self("rightTrigger", systemName: "zr.rectangle.roundedtop.fill", trigger: true)
 }
+
+public extension VirtualControllerButton {
+    /// A short text label, used where the SF Symbol in ``iconName`` is unavailable (Android).
+    var label: String {
+        switch id {
+        case "A", "B", "X", "Y": return id
+        case "back": return "−"
+        case "start": return "+"
+        case "guide": return "⌂"
+        case "leftStick": return "L3"
+        case "rightStick": return "R3"
+        case "leftShoulder": return "L"
+        case "rightShoulder": return "R"
+        case "leftTrigger": return "ZL"
+        case "rightTrigger": return "ZR"
+        case "dPadUp": return "▲"
+        case "dPadDown": return "▼"
+        case "dPadLeft": return "◀"
+        case "dPadRight": return "▶"
+        default: return id
+        }
+    }
+}
+
+#if os(Android)
+extension VirtualControllerButton {
+    /// Material icon names supported directly by SkipUI. Keep the stored SF Symbol
+    /// name intact so serialized buttons and the iOS renderer remain compatible.
+    var androidIconName: String? {
+        switch id {
+        case "guide": return "Icons.Rounded.Settings"
+        case "start": return "Icons.Rounded.Add"
+        case "dPadUp": return "Icons.Rounded.KeyboardArrowUp"
+        case "dPadDown": return "Icons.Rounded.KeyboardArrowDown"
+        case "dPadLeft": return "Icons.Rounded.KeyboardArrowLeft"
+        case "dPadRight": return "Icons.Rounded.KeyboardArrowRight"
+        default:
+            // Custom buttons can opt into Skip's Material icon namespace too.
+            return iconName.hasPrefix("Icons.") ? iconName : nil
+        }
+    }
+}
+#endif

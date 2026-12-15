@@ -5,6 +5,9 @@
 //  Created by Stossy11 on 10/1/2026.
 //
 
+// UIKit implementation. Android uses the SwiftUI version in the Android folder.
+#if !os(Android)
+
 import UIKit
 import SwiftUI
 
@@ -226,3 +229,5 @@ struct ControllerUIButtonViewRepresentable: UIViewRepresentable {
         view.acceptsSlide = acceptsSlide
     }
 }
+
+#endif

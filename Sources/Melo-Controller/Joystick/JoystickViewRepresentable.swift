@@ -6,6 +6,9 @@
 //
 
 
+// UIKit implementation. Android uses the SwiftUI version in the Android folder.
+#if !os(Android)
+
 import SwiftUI
 
 struct JoystickViewRepresentable: UIViewRepresentable {
@@ -44,3 +47,5 @@ struct JoystickViewRepresentable: UIViewRepresentable {
         }
     }
 }
+
+#endif

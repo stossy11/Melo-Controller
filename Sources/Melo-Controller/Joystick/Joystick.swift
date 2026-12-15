@@ -6,6 +6,8 @@
 //
 
 
+#if !os(Android)
+
 import UIKit
 import SwiftUI
 
@@ -263,3 +265,5 @@ final class JoystickView: UIView {
         }
     }
 }
+
+#endif

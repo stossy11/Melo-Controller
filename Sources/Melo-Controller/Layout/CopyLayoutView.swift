@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+#if !os(Android)
 struct CopyLayoutView: View {
     let targetGameId: String?
     @Binding var layout: LayoutConfig
@@ -72,6 +73,7 @@ struct CopyLayoutView: View {
         presentationMode.wrappedValue.dismiss()
     }
 }
+#endif
 
 struct EditableButtonView: View {
     let button: VirtualControllerButton
@@ -81,7 +83,7 @@ struct EditableButtonView: View {
     var isEditing: Bool
     @Binding var selectedButton: String?
     @Binding var selectedJoystick: String?
-    @GestureState private var dragOffset = CGSize.zero
+    @GestureState var dragOffset = CGSize.zero
 
     var body: some View {
         Group {

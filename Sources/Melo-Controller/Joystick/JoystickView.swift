@@ -16,7 +16,7 @@ struct EditableJoystickView: View {
     var isEditing: Bool
     @Binding var selectedJoystick: String?
     @Binding var selectedButton: String?
-    @GestureState private var dragOffset = CGSize.zero
+    @GestureState var dragOffset = CGSize.zero
     @AppStorage("On-ScreenControllerScale") var controllerScale: Double = 1.0
     
     private var editorPlaceholder: some View {
@@ -31,8 +31,17 @@ struct EditableJoystickView: View {
                 )
             
             VStack(spacing: 4) {
+                #if os(Android)
+                Circle()
+                    .strokeBorder(lineWidth: 2)
+                    .overlay {
+                        Circle().frame(width: 12, height: 12)
+                    }
+                    .frame(width: 30, height: 30)
+                #else
                 Image(systemName: iscool ? "r.joystick.fill" : "l.joystick.fill")
                     .font(.system(size: 30, weight: .semibold))
+                #endif
                 Text(iscool ? "Right Stick" : "Left Stick")
                     .font(.caption2.weight(.semibold))
             }

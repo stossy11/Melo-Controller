@@ -17,13 +17,15 @@ public struct ButtonView: View {
     var joystickDpadPoint: JoystickDPadPoint = .shared
     
     @AppStorage("onscreenhandheld") var onscreenjoy: Bool = false
-    @AppStorage("buttonSlide") private var buttonSlide = true
+    @AppStorage("buttonSlide") var buttonSlide = true
     @AppStorage("On-ScreenControllerScale") var controllerScale: Double = 1.0
+    #if !os(Android)
     @Environment(\.presentationMode) var presentationMode
+    #endif
     
-    @State private var isPressed = false
-    @State private var toggleState = false
-    @State private var size: CGSize = .zero
+    @State var isPressed = false
+    @State var toggleState = false
+    @State var size: CGSize = .zero
     
     public init(controller: any Controller, disabled: Bool = false, button: VirtualControllerButton, opacity: Double = 1.0, layout: Binding<LayoutConfig> = .constant(LayoutConfig()), gameId: String? = nil) {
         self.controller = controller
@@ -45,9 +47,7 @@ public struct ButtonView: View {
         Circle()
             .foregroundStyle(.clear.opacity(0))
             .overlay {
-                Image(systemName: buttonConfig.iconName)
-                    .resizable()
-                    .scaledToFit()
+                buttonIcon
                     .frame(width: size.width, height: size.height)
                     .foregroundStyle(.white)
                     .opacity(isPressed ? 0.6 : 0.8)
@@ -84,7 +84,42 @@ public struct ButtonView: View {
             .opacity(opacity)
     }
     
+    @ViewBuilder
+    private var buttonIcon: some View {
+        #if os(Android)
+        if let iconName = button.androidIconName {
+            Image(systemName: iconName)
+                .resizable()
+                .scaledToFit()
+                .padding(size.height * 0.12)
+        } else if button.id == "back" {
+            Rectangle()
+                .frame(width: size.width * 0.55, height: size.height * 0.08)
+        } else {
+            Text(button.label)
+                .font(.system(size: max(size.height * 0.45, 10), weight: .bold))
+        }
+        #else
+        Image(systemName: buttonConfig.iconName)
+            .resizable()
+            .scaledToFit()
+        #endif
+    }
+
     private var buttonBackground: some View {
+        #if os(Android)
+        Group {
+            if button.isTrigger {
+                RoundedRectangle(cornerRadius: size.height * 0.4)
+                    .fill(Color.gray.opacity(0.4))
+                    .frame(width: size.width * 1.25, height: size.height * 1.25)
+            } else {
+                Circle()
+                    .fill(Color.gray.opacity(0.4))
+                    .frame(width: size.width * 1.25, height: size.height * 1.25)
+            }
+        }
+        #else
         Group {
             if !button.isTrigger && button != .leftStick && button != .rightStick {
                 Circle()
@@ -104,6 +139,7 @@ public struct ButtonView: View {
                     .foregroundColor(Color.gray.opacity(0.4))
             }
         }
+        #endif
     }
     
     private func convertTriggerIconToButton(_ iconName: String) -> String {
@@ -186,7 +222,7 @@ public struct ButtonView: View {
             baseHeight = 45
         }
         
-        let deviceMultiplier = UIDevice.current.userInterfaceIdiom == .pad ? 1.2 : 1.0
+        let deviceMultiplier = DeviceInfo.isPad ? 1.2 : 1.0
         let scaleMultiplier = CGFloat(controllerScale)
         
         return CGSize(

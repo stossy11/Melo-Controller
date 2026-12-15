@@ -5,7 +5,26 @@
 //  Created by Stossy11 on 8/3/2026.
 //
 
+#if os(Android)
+import SwiftUI
+
+extension CGSize: @retroactive Codable {
+    public init(from decoder: Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        let width = try container.decode(CGFloat.self)
+        let height = try container.decode(CGFloat.self)
+        self.init(width: width, height: height)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.unkeyedContainer()
+        try container.encode(width)
+        try container.encode(height)
+    }
+}
+#else
 import Foundation
+#endif
 
 public struct ButtonLayout: Codable, Equatable {
     var offset: CGSize = .zero

@@ -6,7 +6,9 @@
 //
 
 import Foundation
+#if canImport(UniformTypeIdentifiers)
 import UniformTypeIdentifiers
+#endif
 
 enum LayoutTransferError: LocalizedError {
     case encodingFailed
@@ -29,8 +31,10 @@ enum LayoutTransferError: LocalizedError {
 public class LayoutExporter {
     public static var fileType = "meloLayout"
     
+    #if canImport(UniformTypeIdentifiers)
     public static var meloLayout = UTType(exportedAs: "com.stossy11.melocontroller.layout",
                                    conformingTo: .data)
+    #endif
 }
 
 class LayoutManager {

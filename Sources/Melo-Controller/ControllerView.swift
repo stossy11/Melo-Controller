@@ -6,8 +6,10 @@
 //
 
 import SwiftUI
+#if !os(Android)
 import GameController
 import CoreMotion
+#endif
 
 /// A closure type used to build an individual button in a custom controller layout.
 /// Receives a ``VirtualControllerButton`` and returns a type-erased view.
@@ -45,16 +47,21 @@ public typealias JoystickSubView = (String, Bool, Binding<Bool>) -> AnyView
 public struct ControllerView: View {
     var gameId: String?
     var gameName: String?
+    let isPad = DeviceInfo.isPad
     var controller: any Controller
+    #if os(Android)
+    @State var controllerHandler = ControllerHandler()
+    #else
     @StateObject var controllerHandler = ControllerHandler()
-    @AppStorage("On-ScreenControllerScale") private var controllerScale: Double = 1.0
-    @AppStorage("stickButton") private var stickButton = false
-    @State private var hideDpad = false
-    @State private var hideABXY = false
-    @State private var selectedButton: String?
-    @State private var selectedJoystick: String?
+    #endif
+    @AppStorage("On-ScreenControllerScale") var controllerScale: Double = 1.0
+    @AppStorage("stickButton") var stickButton = false
+    @State var hideDpad = false
+    @State var hideABXY = false
+    @State var selectedButton: String?
+    @State var selectedJoystick: String?
     @Environment(\.verticalSizeClass) var verticalSizeClass
-    @State private var showEditControls = true
+    @State var showEditControls = true
     @State var isEditing: Bool = false
     private var isEditingInput: Bool
 
@@ -110,32 +117,41 @@ public struct ControllerView: View {
         self.controller = controller
     }
 
-
-    @State private var layout: LayoutConfig = LayoutConfig()
+    @State var layout: LayoutConfig = LayoutConfig()
 
     public var body: some View {
         ZStack {
             Group {
-                let isPad = UIDevice.current.userInterfaceIdiom == .pad
                 if let customControllerLayout {
                     customControllerLayout(editableButton, editableJoystick, controllerHandler.isPortrait)
                 } else {
-                    if controllerHandler.isPortrait && !isPad {
-                        portraitLayout
-                    } else {
-                        landscapeLayout
-                    }
+                    landscapeLayout
                 }
             }
             .padding()
+            #if os(Android)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { controllerHandler.updateOrientation(for: proxy.size) }
+                        .onChange(of: proxy.size) { controllerHandler.updateOrientation(for: $0) }
+                }
+            )
+            .onChange(of: isEditingInput) { isEditing = $0 }
+            .onAppear {
+                loadLayout()
+            }
+            #else
             .onChange(of: verticalSizeClass) { _ in controllerHandler.updateOrientation() }
             .onChange(of: isEditingInput) { isEditing = $0 }
             .onAppear {
                 controllerHandler.updateOrientation()
                 loadLayout()
             }
+            #endif
 
-            // Edit Controls
+            // Edit Controls (the layout editor is not available on Android yet)
+            #if !os(Android)
             if isEditing {
                 if showEditControls {
                     LayoutEditorView(
@@ -174,8 +190,11 @@ public struct ControllerView: View {
                     }
                 }
             }
+            #endif
         }
+        #if !os(Android)
         .environmentObject(controllerHandler)
+        #endif
     }
 
     private func loadLayout() {
@@ -188,68 +207,6 @@ public struct ControllerView: View {
         }
     }
 
-    private var portraitLayout: some View {
-        VStack {
-            Spacer()
-            VStack(spacing: 20) {
-                HStack(spacing: 30) {
-                    VStack(spacing: 15) {
-                        shoulderButtonsLeft
-                        ZStack {
-                            editableJoystick(id: "leftJoystick", showBackground: $hideDpad)
-
-                            if layout.joysticks["leftJoystick"]?.hide ?? true {
-                                dpadView
-                                    .opacity(hideDpad ? 0 : 1)
-                                    .allowsHitTesting(!hideDpad)
-                                    .animation(.easeInOut(duration: 0.2), value: hideDpad)
-                            } else {
-                                dpadView
-                            }
-                        }
-                    }
-
-                    VStack(spacing: 15) {
-                        shoulderButtonsRight
-                        ZStack {
-                            editableJoystick(id: "rightJoystick", iscool: true, showBackground: $hideABXY)
-                            if layout.joysticks["rightJoystick"]?.hide ?? true {
-                                abxyView
-                                    .opacity(hideABXY ? 0 : 1)
-                                    .allowsHitTesting(!hideABXY)
-                                    .animation(.easeInOut(duration: 0.2), value: hideABXY)
-                            } else {
-                                abxyView
-                            }
-                        }
-                    }
-                }
-
-                if stickButton {
-                    HStack(spacing: 60) {
-                        HStack {
-                            editableButton(.leftStick).padding()
-                            editableButton(.back)
-                        }
-                        HStack {
-                            editableButton(.start)
-                            editableButton(.rightStick).padding()
-                        }
-                    }
-                } else {
-                    HStack(spacing: 60) {
-                        HStack {
-                            editableButton(.back)
-                        }
-                        HStack {
-                            editableButton(.start)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private var landscapeLayout: some View {
         VStack {
             Spacer()
@@ -258,7 +215,7 @@ public struct ControllerView: View {
                     shoulderButtonsLeft
                     ZStack {
                         editableJoystick(id: "leftJoystick", showBackground: $hideDpad)
-
+                        
                         if layout.joysticks["leftJoystick"]?.hide ?? true {
                             dpadView
                                 .opacity(hideDpad ? 0 : 1)
@@ -269,11 +226,9 @@ public struct ControllerView: View {
                         }
                     }
                 }
-
+                
                 Spacer()
-                centerButtons
-                Spacer()
-
+                
                 VStack(spacing: 20) {
                     shoulderButtonsRight
                     ZStack {
@@ -289,6 +244,10 @@ public struct ControllerView: View {
                     }
                 }
             }
+            
+            
+            Spacer()
+                .frame(minWidth: 0, maxHeight: controllerHandler.isPortrait ? 130 : 20)
         }
     }
 
@@ -302,21 +261,10 @@ public struct ControllerView: View {
                         editableButton(.rightStick).padding()
                     }
                     .padding(.top, 30)
-
-                    HStack(spacing: 50) {
-                        editableButton(.back)
-                        Spacer()
-                        editableButton(.start)
-                    }
                 }
                 .padding(.bottom, 20)
             } else {
-                HStack(spacing: 50) {
-                    editableButton(.back)
-                    Spacer()
-                    editableButton(.start)
-                }
-                .padding(.bottom, 20)
+                Spacer()
             }
         }
     }
@@ -338,6 +286,14 @@ public struct ControllerView: View {
         }
         .frame(width: 160 * CGFloat(controllerScale), height: 20 * CGFloat(controllerScale))
     }
+    
+    var verticalOffset: CGFloat {
+        if controllerHandler.isPortrait {
+            return 55
+        }
+        
+        return 18
+    }
 
     private var dpadView: some View {
         VStack(spacing: 7) {
@@ -348,6 +304,9 @@ public struct ControllerView: View {
                 editableButton(.dPadRight)
             }
             editableButton(.dPadDown)
+                .adjacentOverlay(edge: .trailing, spacing: 35 * CGFloat(controllerScale), verticalOffset: verticalOffset) {
+                    editableButton(.back)
+                }
         }
         .frame(width: 145 * CGFloat(controllerScale), height: 145 * CGFloat(controllerScale))
     }
@@ -361,6 +320,9 @@ public struct ControllerView: View {
                 editableButton(.A)
             }
             editableButton(.B)
+                .adjacentOverlay(edge: .leading, spacing: 35 * CGFloat(controllerScale), verticalOffset: verticalOffset) {
+                    editableButton(.back)
+                }
         }
         .frame(width: 145 * CGFloat(controllerScale), height: 145 * CGFloat(controllerScale))
     }
@@ -399,4 +361,47 @@ public struct ControllerView: View {
             )
         )
     }
+}
+
+enum AdjacentEdge {
+    case leading, trailing
+}
+
+extension View {
+    func adjacentOverlay<Content: View>(
+        edge: AdjacentEdge,
+        spacing: CGFloat = 12,
+        verticalOffset: CGFloat = 0,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let alignment: Alignment = edge == .leading ? .leading : .trailing
+
+        return overlay(alignment: alignment) {
+            content()
+                .fixedSize()
+                .alignmentGuide(alignment.horizontal) { dimensions in
+                    switch edge {
+                    case .leading:
+                        dimensions[.trailing] + spacing
+                    case .trailing:
+                        dimensions[.leading] - spacing
+                    }
+                }
+                .alignmentGuide(alignment.vertical) { dimensions in
+                    dimensions[VerticalAlignment.center] - verticalOffset
+                }
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    internal func `if`<Content: View>(_ condition: Bool, transform: (Self) -> Content) -> some View {
+        if condition { transform(self) } else { self }
+    }
+}
+
+#Preview {
+    ControllerView(controller: DummyController(), isEditing: false)
+        .ignoresSafeArea(.all, edges: [.leading, .vertical])
 }

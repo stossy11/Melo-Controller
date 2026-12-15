@@ -6,7 +6,21 @@
 //
 
 import SwiftUI
+#if os(Android)
+import Observation
+#endif
 
+#if os(Android)
+@MainActor @Observable
+final class ControllerHandler {
+    var isPortrait: Bool = false
+
+    func updateOrientation(for size: CGSize) {
+        guard size.width > 0, size.height > 0 else { return }
+        isPortrait = size.height > size.width
+    }
+}
+#else
 @MainActor
 class ControllerHandler: ObservableObject {
     
@@ -17,3 +31,4 @@ class ControllerHandler: ObservableObject {
         self.isPortrait = window.bounds.size.height > window.bounds.size.width
     }
 }
+#endif

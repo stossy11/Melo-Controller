@@ -5,6 +5,9 @@
 //  Created by Stossy11 on 26/1/2026.
 //
 
+// The layout editor is not available on Android yet.
+#if !os(Android)
+
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -233,3 +236,5 @@ private struct ShareSheet: UIViewControllerRepresentable {
     
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
+
+#endif

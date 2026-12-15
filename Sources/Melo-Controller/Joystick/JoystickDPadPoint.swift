@@ -6,13 +6,21 @@
 //
 
 import SwiftUI
+#if !os(Android)
 import Foundation
+#endif
 
-class JoystickDPadPoint: ObservableObject {
+class JoystickDPadPoint: ControllerObservable {
     static var shared = JoystickDPadPoint()
+    #if os(Android)
+    var joystickDpadPoint: (x: Double, y: Double) = (0, 0)
+    var currentlyPressed: Set<VirtualControllerButton> = []
+    var isJoystickActive: Bool = false
+    #else
     @Published var joystickDpadPoint: (x: Double, y: Double) = (0, 0)
     @Published var currentlyPressed: Set<VirtualControllerButton> = []
     @Published var isJoystickActive: Bool = false
+    #endif
     
     
     func pressed(_ button: VirtualControllerButton, controller: any Controller) {
