@@ -55,15 +55,32 @@ public struct ControllerView: View {
     @StateObject var controllerHandler = ControllerHandler()
     #endif
     @AppStorage("On-ScreenControllerScale") var controllerScale: Double = 1.0
-    @AppStorage("stickButton") var stickButton = false
-    @State var hideDpad = false
-    @State var hideABXY = false
+    @Binding var stickButton: Bool
+    @State var _hideDpad = false
+    @State var _hideABXY = false
+    
     @State var selectedButton: String?
     @State var selectedJoystick: String?
     @Environment(\.verticalSizeClass) var verticalSizeClass
     @State var showEditControls = true
     @State var isEditing: Bool = false
     private var isEditingInput: Bool
+    
+    var hideDpad: Binding<Bool> {
+        .init {
+            layout.joysticks["leftJoystick"]?.hide != false ? _hideDpad : false
+        } set: { cool in
+            layout.joysticks["leftJoystick"]?.hide != false ? _hideDpad = cool : ()
+        }
+    }
+    
+    var hideABXY: Binding<Bool> {
+        .init {
+            layout.joysticks["rightJoystick"]?.hide != false ? _hideABXY : false
+        } set: { cool in
+            layout.joysticks["rightJoystick"]?.hide != false ? _hideABXY = cool : ()
+        }
+    }
 
     /// An optional closure that replaces the built-in portrait/landscape layouts.
     ///
@@ -78,13 +95,15 @@ public struct ControllerView: View {
     /// Creates a `ControllerView` with a custom button/joystick layout.
     ///
     /// - Parameters:
-    ///   - controller: The ``Controller`` object that receives all button and stick input.
+    ///   - controller: The ``Controller`` object that receives all button and stick input and if the controller should.
+    ///     be pushed up/down or not via `Spacer` in `landscapeLayout`.
     ///   - isEditing: Pass `true` to enter edit mode, where buttons and sticks can be
     ///     repositioned and scaled. Pass `false` for normal play.
     ///   - gameId: An optional identifier used to load and save a per-game layout.
     ///     Pass `nil` to use the global layout.
     ///   - gameName: An optional display name for the game, shown in the layout editor
     ///     instead of `gameId`. The layout is still saved under `gameId`.
+    ///   - stickButton: An optional `Binding<Bool>` to show L3 and R3 controller buttons.
     ///   - customControllerLayout: A `@ViewBuilder` closure that composes your own
     ///     controller UI using the provided ``SubView`` and ``JoystickSubView`` factories.
     ///     The `Bool` argument is `true` when the device is in portrait orientation,
@@ -94,6 +113,7 @@ public struct ControllerView: View {
         isEditing: Bool,
         gameId: String? = nil,
         gameName: String? = nil,
+        stickButton: Binding<Bool> = .constant(false),
         @ViewBuilder customControllerLayout: @escaping (@escaping SubView, @escaping JoystickSubView, Bool) -> V
     ) {
         self.isEditingInput = isEditing
@@ -102,19 +122,35 @@ public struct ControllerView: View {
         self.gameName = gameName
         self.controller = controller
         self._customControllerLayout = State(initialValue: { s1, s2, s3 in AnyView(customControllerLayout(s1, s2, s3)) })
+        self._stickButton = stickButton
     }
     
+    
+    /// Creates a `ControllerView` with a default button/joystick layout.
+    ///
+    /// - Parameters:
+    ///   - controller: The ``Controller`` object that receives all button and stick input and if the controller should.
+    ///     be pushed up/down or not via `Spacer` in `landscapeLayout`.
+    ///   - isEditing: Pass `true` to enter edit mode, where buttons and sticks can be
+    ///     repositioned and scaled. Pass `false` for normal play.
+    ///   - gameId: An optional identifier used to load and save a per-game layout.
+    ///     Pass `nil` to use the global layout.
+    ///   - gameName: An optional display name for the game, shown in the layout editor
+    ///     instead of `gameId`. The layout is still saved under `gameId`.
+    ///   - stickButton: An optional `Binding<Bool>` to show L3 and R3 controller buttons.
     public init(
         controller: any Controller,
         isEditing: Bool,
         gameId: String? = nil,
-        gameName: String? = nil
+        gameName: String? = nil,
+        stickButton: Binding<Bool> = .constant(false),
     ) {
         self.isEditingInput = isEditing
         self._isEditing = State(initialValue: isEditing)
         self.gameId = gameId
         self.gameName = gameName
         self.controller = controller
+        self._stickButton = stickButton
     }
 
     @State var layout: LayoutConfig = LayoutConfig()
@@ -155,8 +191,8 @@ public struct ControllerView: View {
             if isEditing {
                 if showEditControls {
                     LayoutEditorView(
-                        hideDpad: $hideDpad,
-                        hideABXY: $hideABXY,
+                        hideDpad: $_hideDpad,
+                        hideABXY: $_hideABXY,
                         isEditing: $isEditing,
                         showEditControls: $showEditControls,
                         layout: $layout,
@@ -209,45 +245,33 @@ public struct ControllerView: View {
 
     private var landscapeLayout: some View {
         VStack {
-            Spacer()
+            if controller.spacers.isTop {
+                Spacer()
+            }
             HStack {
                 VStack(spacing: 20) {
-                    shoulderButtonsLeft
+                    shoulderButtons(.left, stacked: stickButton)
                     ZStack {
-                        editableJoystick(id: "leftJoystick", showBackground: $hideDpad)
-                        
-                        if layout.joysticks["leftJoystick"]?.hide ?? true {
-                            dpadView
-                                .opacity(hideDpad ? 0 : 1)
-                                .allowsHitTesting(!hideDpad)
-                                .animation(.easeInOut(duration: 0.2), value: hideDpad)
-                        } else {
-                            dpadView
-                        }
+                        editableJoystick(id: "leftJoystick", showBackground: $_hideDpad)
+                        dpadView
                     }
                 }
                 
                 Spacer()
                 
                 VStack(spacing: 20) {
-                    shoulderButtonsRight
+                    shoulderButtons(.right, stacked: stickButton)
                     ZStack {
-                        editableJoystick(id: "rightJoystick", iscool: true, showBackground: $hideABXY)
-                        if layout.joysticks["rightJoystick"]?.hide ?? true {
-                            abxyView
-                                .opacity(hideABXY ? 0 : 1)
-                                .allowsHitTesting(!hideABXY)
-                                .animation(.easeInOut(duration: 0.2), value: hideABXY)
-                        } else {
-                            abxyView
-                        }
+                        editableJoystick(id: "rightJoystick", iscool: true, showBackground: $_hideABXY)
+                        abxyView
                     }
                 }
             }
             
-            
-            Spacer()
-                .frame(minWidth: 0, maxHeight: controllerHandler.isPortrait ? 130 : 20)
+            if controller.spacers.isBottom {
+                Spacer()
+                    .frame(minWidth: 0, maxHeight: controllerHandler.isPortrait ? 130 : 20)
+            }
         }
     }
 
@@ -270,21 +294,50 @@ public struct ControllerView: View {
     }
 
     // MARK: - Button Groups
-
-    private var shoulderButtonsLeft: some View {
-        HStack(spacing: 20) {
-            editableButton(.leftTrigger)
-            editableButton(.leftShoulder)
+    
+    @ViewBuilder
+    private func shoulderButtons(_ side: TriggerButtonConfig, stacked: Bool) -> some View {
+        if stacked {
+            HStack {
+                if side == .right {
+                    Spacer()
+                    
+                    editableButton(.rightStick)
+                        .padding(.horizontal, 10)
+                    
+                }
+                
+                VStack(spacing: 30) {
+                    editableShoulderButtons(side, stacked: stacked)
+                }
+                
+                
+                // .frame(width: 20 * CGFloat(controllerScale))
+                if side == .left {
+                    editableButton(.leftStick)
+                        .padding(.horizontal, 10)
+                    
+                    Spacer()
+                }
+            }
+            .padding(.bottom, 5)
+        } else {
+            HStack(spacing: 20) {
+                editableShoulderButtons(side, stacked: stacked)
+            }
+            .frame(width: 160 * CGFloat(controllerScale), height: 20 * CGFloat(controllerScale))
         }
-        .frame(width: 160 * CGFloat(controllerScale), height: 20 * CGFloat(controllerScale))
     }
-
-    private var shoulderButtonsRight: some View {
-        HStack(spacing: 20) {
-            editableButton(.rightShoulder)
-            editableButton(.rightTrigger)
+    
+    @ViewBuilder
+    private func editableShoulderButtons(_ leftorright: TriggerButtonConfig, stacked: Bool) -> some View {
+        if stacked {
+            editableButton(leftorright == .left ? .leftTrigger : .rightTrigger)
+            editableButton(leftorright == .left ? .leftShoulder : .rightShoulder)
+        } else {
+            editableButton(leftorright == .left ? .leftShoulder : .rightShoulder)
+            editableButton(leftorright == .left ? .leftTrigger : .rightTrigger)
         }
-        .frame(width: 160 * CGFloat(controllerScale), height: 20 * CGFloat(controllerScale))
     }
     
     var verticalOffset: CGFloat {
@@ -298,12 +351,15 @@ public struct ControllerView: View {
     private var dpadView: some View {
         VStack(spacing: 7) {
             editableButton(.dPadUp)
+                .hideWithAnimation(hideDpad)
             HStack(spacing: 22) {
                 editableButton(.dPadLeft)
                 Spacer(minLength: 22)
                 editableButton(.dPadRight)
             }
+            .hideWithAnimation(hideDpad)
             editableButton(.dPadDown)
+                .hideWithAnimation(hideDpad)
                 .adjacentOverlay(edge: .trailing, spacing: 20 * CGFloat(controllerScale), verticalOffset: verticalOffset) {
                     editableButton(.back)
                 }
@@ -314,12 +370,15 @@ public struct ControllerView: View {
     private var abxyView: some View {
         VStack(spacing: 7) {
             editableButton(.X)
+                .hideWithAnimation(hideABXY)
             HStack(spacing: 22) {
                 editableButton(.Y)
                 Spacer(minLength: 22)
                 editableButton(.A)
             }
+            .hideWithAnimation(hideABXY)
             editableButton(.B)
+                .hideWithAnimation(hideABXY)
                 .adjacentOverlay(edge: .leading, spacing: 20 * CGFloat(controllerScale), verticalOffset: verticalOffset) {
                     editableButton(.start)
                 }
@@ -363,6 +422,28 @@ public struct ControllerView: View {
     }
 }
 
+struct HideWithAnim: ViewModifier {
+    var hide: Binding<Bool>
+    
+    func body(content: Content) -> some View {
+        content
+            .opacity(hide.wrappedValue ? 0 : 1)
+            .allowsHitTesting(!hide.wrappedValue)
+            .animation(.easeInOut(duration: 0.2), value: hide.wrappedValue)
+    }
+}
+
+extension View {
+    func hideWithAnimation(_ hide: Binding<Bool>) -> some View {
+        self
+            .modifier(HideWithAnim(hide: hide))
+    }
+}
+
+enum TriggerButtonConfig {
+    case left, right
+}
+
 enum AdjacentEdge {
     case leading, trailing
 }
@@ -402,6 +483,11 @@ extension View {
 }
 
 #Preview {
-    ControllerView(controller: DummyController(), isEditing: false)
-        .ignoresSafeArea(.all, edges: [.leading, .vertical])
+    ZStack {
+        Color.black
+            .ignoresSafeArea()
+        
+        ControllerView(controller: DummyController(), isEditing: false, stickButton: .constant(true))
+            .ignoresSafeArea(.all, edges: [.leading, .vertical])
+    }
 }
