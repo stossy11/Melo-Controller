@@ -196,7 +196,7 @@ struct LayoutEditorView: View {
             
             EditorToggleRow(
                 title: "Stacked (Z)L and (Z)R Buttons",
-                subtitle: "Put (Z)L and (Z)R put on top of each other.",
+                subtitle: "(Z)L and (Z)R put on top of each other.",
                 isOn: $layout.triggersStacked
             )
         }
