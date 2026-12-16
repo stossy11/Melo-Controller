@@ -27,25 +27,25 @@ import Foundation
 #endif
 
 public struct ButtonLayout: Codable, Equatable {
-    var offset: CGSize = .zero
-    var scale: CGFloat = 1.0
-    var hidden: Bool = false
-    var toggle: Bool = false
-    var dpadToJoystickl: Bool = false
+    public var offset: CGSize = .zero
+    public var scale: CGFloat = 1.0
+    public var hidden: Bool = false
+    public var toggle: Bool = false
+    public var dpadToJoystickl: Bool = false
 }
 
 public struct JoystickLayout: Codable, Equatable {
-    var offset: CGSize = .zero
-    var scale: CGFloat = 1.0
-    var hide: Bool = true
-    var background: Bool = false
-    var hidden: Bool = false
+    public var offset: CGSize = .zero
+    public var scale: CGFloat = 1.0
+    public var hide: Bool = true
+    public var background: Bool = false
+    public var hidden: Bool = false
 }
 
 public struct LayoutConfig: Codable, Equatable {
-    var buttons: [String: ButtonLayout] = [:]
-    var joysticks: [String: JoystickLayout] = [:]
-    var triggersStacked: Bool = true
+    public var buttons: [String: ButtonLayout] = [:]
+    public var joysticks: [String: JoystickLayout] = [:]
+    public var triggersStacked: Bool = true
     
     public init() {}
 }
