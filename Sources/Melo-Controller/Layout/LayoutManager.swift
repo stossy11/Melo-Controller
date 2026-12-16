@@ -135,4 +135,16 @@ public class LayoutManager {
             throw LayoutTransferError.decodingFailed(underlying: error)
         }
     }
+    
+    public func update<Value>(_ keyPath: WritableKeyPath<LayoutConfig, Value>, for gameId: String? = nil,_ edit: (inout Value) -> Void) {
+        var layout = load(for: gameId)
+        edit(&layout[keyPath: keyPath])
+        save(layout, for: gameId)
+    }
+    
+    public func getVal<Value>(_ keyPath: KeyPath<LayoutConfig, Value>, for gameId: String? = nil) -> Value {
+        var layout = load(for: gameId)
+        return layout[keyPath: keyPath]
+    }
+    
 }
