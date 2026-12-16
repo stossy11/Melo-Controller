@@ -49,6 +49,7 @@ public struct ControllerView: View {
     var gameName: String?
     let isPad = DeviceInfo.isPad
     var controller: any Controller
+    @State var layout: LayoutConfig = LayoutConfig()
     #if os(Android)
     @State var controllerHandler = ControllerHandler()
     #else
@@ -151,9 +152,9 @@ public struct ControllerView: View {
         self.gameName = gameName
         self.controller = controller
         self._stickButton = stickButton
+        
+        
     }
-
-    @State var layout: LayoutConfig = LayoutConfig()
 
     public var body: some View {
         ZStack {
@@ -234,6 +235,9 @@ public struct ControllerView: View {
     }
 
     private func loadLayout() {
+        #if targetEnvironment(simulator)
+        layout.triggersStacked = true
+        #else
         layout = LayoutManager.shared.load(for: gameId)
 
         let legacyLayout = LayoutManager.shared.loadLegacy(for: gameId)
@@ -241,6 +245,7 @@ public struct ControllerView: View {
             layout.buttons = legacyLayout
             LayoutManager.shared.save(layout, for: gameId)
         }
+        #endif
     }
 
     private var landscapeLayout: some View {
@@ -248,23 +253,44 @@ public struct ControllerView: View {
             if controller.spacers.isTop {
                 Spacer()
             }
+            var stacked: Bool = layout.triggersStacked
+            
             HStack {
-                VStack(spacing: 20) {
-                    shoulderButtons(.left, stacked: stickButton)
+                VStack(alignment: .leading, spacing: 20) {
+                    shoulderButtons(.left, stacked: stacked)
                     ZStack {
                         editableJoystick(id: "leftJoystick", showBackground: $_hideDpad)
                         dpadView
                     }
+                    
+                    if !stacked, stickButton && controllerHandler.isPortrait {
+                        editableButton(.leftStick)
+                            .padding(.horizontal)
+                    }
                 }
                 
-                Spacer()
+                if !stacked, stickButton && !controllerHandler.isPortrait {
+                    editableButton(.leftStick)
+                        .padding()
+                    Spacer()
+                    editableButton(.rightStick)
+                        .padding()
+                } else {
+                    Spacer()
+                }
                 
-                VStack(spacing: 20) {
-                    shoulderButtons(.right, stacked: stickButton)
+                VStack(alignment: .trailing, spacing: 20) {
+                    shoulderButtons(.right, stacked: stacked)
                     ZStack {
                         editableJoystick(id: "rightJoystick", iscool: true, showBackground: $_hideABXY)
                         abxyView
                     }
+                    
+                    if !stacked, stickButton && controllerHandler.isPortrait {
+                        editableButton(.rightStick)
+                            .padding(.horizontal)
+                    }
+                    
                 }
             }
             
@@ -302,8 +328,10 @@ public struct ControllerView: View {
                 if side == .right {
                     Spacer()
                     
-                    editableButton(.rightStick)
-                        .padding(.horizontal, 10)
+                    if stickButton {
+                        editableButton(.rightStick)
+                            .padding(.horizontal, 10)
+                    }
                     
                 }
                 
@@ -314,8 +342,10 @@ public struct ControllerView: View {
                 
                 // .frame(width: 20 * CGFloat(controllerScale))
                 if side == .left {
-                    editableButton(.leftStick)
-                        .padding(.horizontal, 10)
+                    if stickButton {
+                        editableButton(.leftStick)
+                            .padding(.horizontal, 10)
+                    }
                     
                     Spacer()
                 }
@@ -487,7 +517,7 @@ extension View {
         Color.black
             .ignoresSafeArea()
         
-        ControllerView(controller: DummyController(), isEditing: false, stickButton: .constant(true))
+        ControllerView(controller: DummyController(), isEditing: true, stickButton: .constant(true))
             .ignoresSafeArea(.all, edges: [.leading, .vertical])
     }
 }

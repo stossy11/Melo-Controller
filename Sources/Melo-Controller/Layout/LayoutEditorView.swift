@@ -193,6 +193,12 @@ struct LayoutEditorView: View {
                 subtitle: "Slide a finger straight from one button to the next.",
                 isOn: $buttonSlide
             )
+            
+            EditorToggleRow(
+                title: "Stacked (Z)L and (Z)R Buttons",
+                subtitle: "Put (Z)L and (Z)R put on top of each other.",
+                isOn: $layout.triggersStacked
+            )
         }
     }
     

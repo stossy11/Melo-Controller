@@ -45,6 +45,7 @@ public struct JoystickLayout: Codable, Equatable {
 public struct LayoutConfig: Codable, Equatable {
     var buttons: [String: ButtonLayout] = [:]
     var joysticks: [String: JoystickLayout] = [:]
+    var triggersStacked: Bool = true
     
     public init() {}
 }
