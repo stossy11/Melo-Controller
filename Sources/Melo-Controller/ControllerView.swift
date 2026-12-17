@@ -365,8 +365,8 @@ public struct ControllerView: View {
             editableButton(leftorright == .left ? .leftTrigger : .rightTrigger)
             editableButton(leftorright == .left ? .leftShoulder : .rightShoulder)
         } else {
-            editableButton(leftorright == .left ? .leftShoulder : .rightShoulder)
-            editableButton(leftorright == .left ? .leftTrigger : .rightTrigger)
+            editableButton(leftorright == .left ? .leftTrigger : .rightShoulder)
+            editableButton(leftorright == .left ? .leftShoulder : .rightTrigger)
         }
     }
     
@@ -517,7 +517,7 @@ extension View {
         Color.black
             .ignoresSafeArea()
         
-        ControllerView(controller: DummyController(), isEditing: true, stickButton: .constant(true))
+        ControllerView(controller: DummyController(), isEditing: false, stickButton: .constant(false))
             .ignoresSafeArea(.all, edges: [.leading, .vertical])
     }
 }
